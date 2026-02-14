@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Spin Fate</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:#0a0a0f;
+  font-family:Arial, sans-serif;
+  overflow:hidden;
+  color:white;
+  text-align:center;
+}
+
+/* PARTICLES */
+canvas#bg{
+  position:fixed;
+  top:0;left:0;
+  z-index:-1;
+}
+
+/* INTRO */
+#intro{
+  position:absolute;
+  width:100%;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  background:black;
+  transition:opacity 1.5s ease;
+}
+
+.introLine{
+  font-size:22px;
+  opacity:0;
+  margin:10px;
+  animation:fadeIn 2s forwards;
+}
+
+.introLine:nth-child(2){animation-delay:2s;}
+.introLine:nth-child(3){animation-delay:4s;}
+
+@keyframes fadeIn{to{opacity:1;}}
+
+/* WHEEL SECTION */
+#wheelSection{
+  position:absolute;
+  width:100%;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  opacity:0;
+  transition:opacity 2s ease;
+}
+
+#wheel{
+  margin-top:20px;
+}
+
+button{
+  margin-top:20px;
+  padding:12px 35px;
+  font-size:18px;
+  background:transparent;
+  color:white;
+  border:2px solid #00f0ff;
+  border-radius:30px;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover{
+  background:#00f0ff;
+  color:black;
+}
+
+/* GLITCH */
+.glitch{
+  animation:glitch 0.2s infinite;
+}
+@keyframes glitch{
+  0%{transform:translate(2px,-2px);}
+  50%{transform:translate(-2px,2px);}
+  100%{transform:translate(2px,-2px);}
+}
+
+/* REVEAL */
+#reveal{
+  position:absolute;
+  width:100%;
+  height:100vh;
+  background:black;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  opacity:0;
+  transition:opacity 1.5s ease;
+}
+
+.big{
+  font-size:28px;
+  margin:8px;
+}
+
+#final{
+  font-size:45px;
+  color:#00f0ff;
+  text-shadow:0 0 20px #00f0ff;
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div id="intro">
+  <div class="introLine">People overthink love.</div>
+  <div class="introLine">Perfect place. Perfect timing.</div>
+  <div class="introLine">But what if...</div>
+</div>
+
+<div id="wheelSection">
+  <h2>SPIN FATE</h2>
+  <canvas id="wheel" width="350" height="350"></canvas>
+  <button onclick="spin()">Spin</button>
+</div>
+
+<div id="reveal">
+  <div class="big">Whatever it lands on...</div>
+  <div class="big">It doesn’t matter.</div>
+  <div class="big">It’s with you.</div>
+  <div id="final"></div>
+  <button onclick="location.reload()">Replay</button>
+</div>
+
+<script>
+// PARTICLES BACKGROUND
+const bg=document.getElementById("bg");
+const bgCtx=bg.getContext("2d");
+bg.width=window.innerWidth;
+bg.height=window.innerHeight;
+
+let particles=[];
+for(let i=0;i<60;i++){
+  particles.push({x:Math.random()*bg.width,y:Math.random()*bg.height,r:Math.random()*2});
+}
+function animateBG(){
+  bgCtx.clearRect(0,0,bg.width,bg.height);
+  bgCtx.fillStyle="#00f0ff";
+  particles.forEach(p=>{
+    bgCtx.beginPath();
+    bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    bgCtx.fill();
+    p.y+=0.3;
+    if(p.y>bg.height) p.y=0;
+  });
+  requestAnimationFrame(animateBG);
+}
+animateBG();
+
+// INTRO TRANSITION
+setTimeout(()=>{
+  document.getElementById("intro").style.opacity=0;
+  setTimeout(()=>{
+    document.getElementById("wheelSection").style.opacity=1;
+  },1500);
+},6000);
+
+// WHEEL
+const ideas=[
+"Night Walk 🌙",
+"Arcade 🎮",
+"Ice Cream 🍦",
+"Movie Night 🎬",
+"Road Trip 🚗",
+"Late Coffee ☕",
+"Picnic 🌿",
+"Rooftop 🌆"
+];
+
+const canvas=document.getElementById("wheel");
+const ctx=canvas.getContext("2d");
+const radius=canvas.width/2;
+let rotation=0;
+
+function drawWheel(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const slice=2*Math.PI/ideas.length;
+  for(let i=0;i<ideas.length;i++){
+    ctx.beginPath();
+    ctx.moveTo(radius,radius);
+    ctx.arc(radius,radius,radius,rotation+i*slice,rotation+(i+1)*slice);
+    ctx.fillStyle=i%2?"#141420":"#1f1f30";
+    ctx.fill();
+    ctx.save();
+    ctx.translate(radius,radius);
+    ctx.rotate(rotation+i*slice+slice/2);
+    ctx.fillStyle="white";
+    ctx.textAlign="right";
+    ctx.font="14px Arial";
+    ctx.fillText(ideas[i],radius-10,5);
+    ctx.restore();
+  }
+}
+drawWheel();
+
+function spin(){
+  let duration=4000;
+  let start=null;
+  let spinAmount=Math.random()*6+10;
+
+  function animate(t){
+    if(!start) start=t;
+    let progress=t-start;
+    let ease=1-Math.pow(1-progress/duration,3);
+    rotation=spinAmount*ease;
+    drawWheel();
+    if(progress<duration){
+      requestAnimationFrame(animate);
+    }else{
+      glitch();
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+function glitch(){
+  document.getElementById("wheelSection").classList.add("glitch");
+  setTimeout(()=>{
+    document.getElementById("wheelSection").style.display="none";
+    const reveal=document.getElementById("reveal");
+    reveal.style.opacity=1;
+    const random=ideas[Math.floor(Math.random()*ideas.length)];
+    document.getElementById("final").innerText=random;
+  },1200);
+}
+</script>
+
+</body>
+</html>
